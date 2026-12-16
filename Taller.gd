@@ -65,6 +65,65 @@ func item(key,parent,pos,s=1.0,rot=0.0):
 	n.rotation.y=rot
 	parent.add_child(n)
 	return n
+func shot_model(i):
+	var key=200+i
+	if library.has(key):return key
+	var c=Color(["ffcf55","9f79ff","ff9e38","63eaff","7be85a","5effe7","bceeff","a8e64f","ff557b","4ccfff","ffc944","db79ff","ff5229","42efb1","fff1a1","758cff"][i])
+	var dark=c.darkened(0.48)
+	var light=c.lightened(0.45)
+	# Each guild weapon has its own sculpted, readable projectile silhouette.
+	match i:
+		0: # Corsair: three-finned steel dart
+			p("d8e6e9",0,0,0,7,7,25,4,0,0,PI/2);p(c,0,0,13,4,4,9,3,0,0,PI/2)
+			for j in range(3):var a=j*TAU/3;p(c,7*cos(a),7*sin(a),-5,8,2,9,1,a)
+			p("fff3bd",0,0,17,2,2,4,3)
+		1: # Astral lens and orbital runes
+			p(c,0,0,0,18,18,18);p(light,0,0,0,10,10,10);ring(0,0,0,15,light,12)
+			for j in 6:var a=j*TAU/6;p("fff0a1",17*cos(a),17*sin(a),0,3,3,4,3)
+		2: # Engineer: segmented shell with stabilizers
+			p("35374a",0,0,0,16,16,17);p(c,0,0,1,13,13,14,4);p("ffd16c",0,0,10,7,7,7,3)
+			for j in [-1,1]:p(light,j*11,0,-2,7,3,12,1,0,j*0.35);p(dark,j*9,0,-7,4,4,4,3)
+		3: # Mantarraya: layered frost crystal
+			p("b8faff",0,0,0,12,23,12,3,0,0,0.22);p(c,0,0,0,8,17,8,3,0,0,-0.18)
+			for j in [-1,1]:p(light,j*7,0,-1,4,12,5,3,0,0,j*0.55)
+		4: # Reef poison: thorned seed pod
+			p("457c37",0,0,0,13,12,19);p(c,0,0,3,9,9,13);gem(0,0,13,"baff68",4)
+			for j in [-1,1]:p(dark,j*8,0,-3,5,4,10,4,0,j*0.6);p(light,j*5,4,1,2,3,7,3,0,0,0.4)
+		5: # Electric bee: branching lightning bolt
+			for j in range(5):p(c,(j%2)*7-3,0,8-j*4,5,5,8,3,0,0,0.32)
+			for j in [-1,1]:p(light,j*7,0,1,4,4,9,3,0,0,j*0.55);gem(0,0,13,"ffffff",3)
+		6: # Polar hare: faceted ice star
+			p("d9ffff",0,0,0,10,20,10,3);p(c,0,0,0,7,13,7,3,0,0,0.35)
+			for j in range(4):var a=j*PI/2;p(light,11*cos(a),11*sin(a),0,4,4,5,3)
+		7: # Forest: spinning leaf with barbs
+			p("376d33",0,0,0,16,8,20,0,0,0,0.4);p(c,0,0,1,12,5,16,0,0,0,0.4);p(light,0,0,0,2,7,14,1,0,0,0.4)
+			for j in [-1,1]:p("c8f46e",j*7,0,-4,4,3,8,3,0,0,j*0.7)
+		8: # Lynx: crescent blade
+			p("a82755",0,0,0,5,18,19,3,0,0,0.3);p(c,0,0,4,3,14,14,3,0,0,0.3)
+			for j in [-1,1]:p(light,j*7,0,2,5,15,4,4,0,0,j*0.5)
+		9: # Captain: miniature breaking wave
+			p("1779b8",0,0,0,18,12,19);p(c,0,4,4,16,7,13);p("efffff",0,8,7,12,3,7,4)
+			for j in [-1,1]:p(light,j*8,-2,-4,4,4,10,3)
+		10: # Apiary: polished honey token
+			p("8a4826",0,0,0,15,15,7,2);p(c,0,0,4,12,12,3,2);p(light,0,0,6,6,6,2,2)
+			for j in range(6):var a=j*TAU/6;p(dark,9*cos(a),9*sin(a),0,2,2,8,3)
+		11: # Bat: resonant violet sonic ring
+			for j in range(3):ring(0,0,-j*4,13-j*3,[c,light,"ffffff"][j],14)
+			p("492d82",0,0,-5,5,5,12,3);gem(0,0,4,c,4)
+		12: # Dragon: layered fireball with ember crown
+			p("c7271e",0,0,0,18,18,18);p(c,0,0,2,14,14,14);p("fff28a",0,0,7,8,8,8)
+			for j in range(7):var a=j*TAU/7;p(light,12*cos(a),12*sin(a),-2,5,8,5,3,0,0,a)
+		13: # Jade guardian: living support sigil
+			p("21765d",0,0,0,12,12,8,2);ring(0,0,0,16,c,12);gem(0,0,2,"efffbd",5)
+			for j in range(4):var a=j*PI/2;p(light,18*cos(a),18*sin(a),0,4,7,4,3)
+		14: # Solar bird: radiant spear and halo
+			p("b76a22",0,0,0,7,7,28,4,0,0,PI/2);p(c,0,0,0,5,5,23,3,0,0,PI/2)
+			for j in range(8):var a=j*TAU/8;p(light,11*cos(a),11*sin(a),0,3,3,8,3,0,0,a)
+		15: # Storm owl: spinning thunder prism
+			p("45318e",0,0,0,14,14,17,3);p(c,0,0,1,8,8,20,3,0,0,0.4)
+			for j in range(5):var a=j*TAU/5;p(light,12*cos(a),12*sin(a),-2,4,6,12,3,0,0,a)
+	bake(key)
+	return key
 func figure(i,c,enemy=false):
 	var key=i+100 if enemy else i
 	if library.has(key):return key
@@ -516,5 +575,6 @@ func monster(i,c):
 					for h in 3:p(ice,j*(17+5*h),18+(l-2)*h*2,z,3,4,3)
 			gem(0,39,0,"e944ff",11)
 			p(ink,0,47,5,4,8,10)
+
 
 
