@@ -1,7 +1,7 @@
 extends Node2D
 var art=preload("res://Taller.gd").new()
 const NAMES=["Chispa","Órbita","Miga","Bruma","Coral","Rayo","Nieve","Brote","Tajo","Marea","Miel","Eco","Fuego","Jade","Sol","Trueno"]
-const SPEC=["Ráfaga triple","Doble proyectil","Impacto en área","Frena una zona","Veneno persistente","Descarga triple","Frío prolongado","Raíces y veneno","Corte múltiple","Empuje de ola","Genera doblones","Disparo doble","Incendio en área","Acelera aliados","Alcance global","Tormenta múltiple"]
+const SPEC=["Dardos triples perforantes","Orbe arcano · marca vulnerable","Mortero de fragmentación","Estela de escarcha en área","Veneno persistente","Relámpago en cadena","Congelación profunda","Raíces, toxina y cepo","Hojas cortantes · hemorragia","Oleada que empuja invasores","Doblones extra por ronda","Eco sónico perforante","Bola de fuego · quemadura","Aura que potencia aliados","Lanza solar global","Prisma de tormenta en cadena"]
 const COST=[100,155,185,120,110,220,165,190,145,210,230,170,260,195,330,390]
 const DMG=[6,14,24,10,9,24,14,17,13,16,5,21,32,8,88,36]
 const RATE=[0.58,0.87,1.35,0.95,0.48,1.1,1.27,1.1,0.73,1.4,1.0,0.85,1.36,0.66,1.75,1.3]
@@ -67,6 +67,7 @@ var sequence=0
 var drag=false
 var pointer=Vector2.ZERO
 var endless=false
+var level_cleared=false
 var blocks=[]
 var active_test=false
 
@@ -203,6 +204,9 @@ func tile(j,origin,s):
 	art.item("tesoro",base,world(curve.get_point_position(curve.point_count-1),3))
 	return base
 func start():
+	if not active_test and island>unlocked_island():
+		menu("maps")
+		return
 	clear()
 	screen="play"
 	route=path(island)
@@ -222,6 +226,7 @@ func start():
 	sequence=0
 	fast=1
 	wave=0
+	level_cleared=false
 	ttl=0
 	cd=[0.0,0.0,0.0]
 	frenzy=0
@@ -229,6 +234,8 @@ func start():
 	drag=false
 	shop=0
 	ai(sides[1])
+func unlocked_island():
+	return clampi(int(progress.get_value("desbloqueo","isla",0)),0,11)
 func begin():
 	if phase!="prep":return
 	auto_timer=0.0
@@ -276,12 +283,13 @@ func ai(b):
 func spawn_pair():
 	var i=rng.randi_range(0,mini(11,wave-1+island/4))
 	if remaining==1 and (wave%5==0 or wave==cap):i=12+(island+wave/5-1)%4
-	var hp=(19+wave*5.2+wave*wave*0.85)*[0.78,1.0,1.26][difficulty]*(1+island*0.048)*[1.0,0.68,1.65,1.1,1.3,0.8,2.1,1.1,1.35,0.75,2.4,1.6,13,11,16,14][i]
-	var speed=(82+wave*2.7)*[1.0,1.58,0.77,1.1,0.95,1.48,0.68,1.18,0.9,1.82,0.65,1.1,0.68,0.82,0.59,0.73][i]
+	var surge=pow(1.075,maxi(0,wave-cap)) if endless else 1.0
+	var hp=(19+wave*5.2+wave*wave*0.85)*surge*[0.78,1.0,1.26][difficulty]*(1+island*0.048)*[1.0,0.68,1.65,1.1,1.3,0.8,2.1,1.1,1.35,0.75,2.4,1.6,13,11,16,14][i]
+	var speed=(82+wave*2.7)*(1.0+maxi(0,wave-cap)*0.008)*[1.0,1.58,0.77,1.1,0.95,1.48,0.68,1.18,0.9,1.82,0.65,1.1,0.68,0.82,0.59,0.73][i]
 	sequence+=1
 	for b in sides:
 		var n=unit(b.base,i,route.sample_baked(0),1.83 if i>=12 else 0.96,true)
-		b.e.append({id=sequence,i=i,n=n,hp=hp,maxhp=hp,v=route.sample_baked(0),speed=speed,d=0.0,slow=0.0,dot=0.0,poison=0.0,heal=2.5})
+		b.e.append({id=sequence,i=i,n=n,hp=hp,maxhp=hp,v=route.sample_baked(0),speed=speed,d=0.0,slow=0.0,root=0.0,dot=0.0,poison=0.0,burn=0.0,burn_time=0.0,bleed=0.0,bleed_time=0.0,mark=0.0,shock=0.0,heal=2.5})
 	remaining-=1
 	timer=maxf(0.32,0.74-wave*0.023)
 func reach(t):
@@ -297,29 +305,41 @@ func shoot(b,t):
 	t.n.get_child(1).position.z=-5
 	var boost=1.0
 	for other in b.t:
-		if other.i==13 and other!=t and other.v.distance_to(t.v)<reach(other):boost=1.32
+		if other.i==13 and other!=t and other.v.distance_to(t.v)<reach(other):boost=1.32+t.l[0]*0.015
 	t.wait=RATE[t.i]/((1+t.l[1]*0.23)*boost)
 	var count=[3,2,1,1,1,3,1,1,3,1,1,2,1,1,1,4][t.i]
 	for j in count:
-		var n=art.item("luz",b.base,world(t.v,34),1.15)
-		b.shots.append({n=n,t=t,e=targets[j%targets.size()],delay=j*0.065,damage=DMG[t.i]*(1+t.l[0]*0.42+t.l[2]*0.08)})
+		var model=art.shot_model(t.i)
+		var n=art.item(model,b.base,world(t.v,34),0.72 if t.i in [0,3,4,6,7,8,11,14] else 0.88)
+		b.shots.append({n=n,t=t,e=targets[j%targets.size()],delay=j*0.065,damage=DMG[t.i]*(1+t.l[0]*0.42+t.l[2]*0.08)*boost,spin=rng.randf_range(-4.5,4.5)})
 		n.visible=false
 func burst(b,v,c,size):
 	fx.append([v+Vector2(720 if b==sides[1] else 0,-16),Color(c),size,0.0])
 func impact(b,s):
 	var i=s.t.i
-	var radius=63+s.t.l[2]*8 if i in [2,3,7,9,12] else 0
+	var radius=63+s.t.l[2]*8 if i in [2,3,7,9,12,14] else (58 if i in [5,11,15] else 0)
 	burst(b,s.e.v,COL[i],maxi(17,radius))
 	for e in b.e:
 		if e!=s.e and (radius==0 or e.v.distance_to(s.e.v)>radius):continue
 		var amount=s.damage if e==s.e else s.damage*0.55
+		if i in [5,11,15] and e!=s.e:amount*=0.68
+		if e.mark>0:amount*=1.32
 		if e.i in [2,6,10] and i not in [2,5,12,14]:amount*=0.73
 		e.hp-=amount
-		if i in [3,6,7]:e.slow=1.6 if i==6 else 0.84
-		if i in [4,7,12]:
-			e.dot=2.6
-			e.poison=amount*0.46
-		if i==9 and e.i<12:e.d=maxf(0,e.d-25)
+		match i:
+			1: e.mark=maxf(e.mark,3.8) # Arcane vulnerability
+			3: e.slow=maxf(e.slow,2.0) # Frost wake
+			4: e.dot=maxf(e.dot,4.8);e.poison=maxf(e.poison,amount*0.34) # Poison
+			5: e.shock=maxf(e.shock,0.32) # Chain lightning stun
+			6: e.slow=maxf(e.slow,3.4) # Deep freeze
+			7: e.root=maxf(e.root,1.35);e.dot=maxf(e.dot,3.2);e.poison=maxf(e.poison,amount*0.24) # Bramble snare
+			8: e.bleed=maxf(e.bleed,amount*0.28);e.bleed_time=maxf(e.bleed_time,3.3) # Wound
+			9:
+				if e.i<12:e.d=maxf(0,e.d-38)
+			12: e.burn=maxf(e.burn,amount*0.42);e.burn_time=maxf(e.burn_time,4.0) # Burn
+			14: e.burn=maxf(e.burn,amount*0.26);e.burn_time=maxf(e.burn_time,3.0);e.mark=maxf(e.mark,1.5)
+			15: e.shock=maxf(e.shock,0.62)
+		if i==11 and e!=s.e:e.slow=maxf(e.slow,0.45) # Sonic echo
 		if e.hp<=0:s.t.kills+=1
 func tick_side(b,dt,human):
 	if not human:
@@ -329,6 +349,15 @@ func tick_side(b,dt,human):
 		if e.dot>0:
 			e.hp-=dt*e.poison
 			e.dot-=dt
+		if e.burn_time>0:
+			e.hp-=dt*e.burn
+			e.burn_time-=dt
+		if e.bleed_time>0:
+			e.hp-=dt*e.bleed
+			e.bleed_time-=dt
+		e.mark=maxf(0,e.mark-dt)
+		e.root=maxf(0,e.root-dt)
+		e.shock=maxf(0,e.shock-dt)
 		if e.hp<=0:
 			b.cash+=55 if e.i>=12 else 5
 			b.kills+=1
@@ -343,7 +372,7 @@ func tick_side(b,dt,human):
 			for ally in b.e:
 				if ally.hp>0 and ally.v.distance_to(e.v)<91:ally.hp=minf(ally.maxhp,ally.hp+ally.maxhp*0.08)
 			burst(b,e.v,GREEN,79)
-		var rate=0.38 if e.slow>0 else 1.0
+		var rate=0.0 if e.root>0 or e.shock>0 else (0.38 if e.slow>0 else 1.0)
 		if e.i==7 and fmod(e.d,360)<90:rate*=1.6
 		e.slow-=dt
 		if human and freeze>0:rate=0
@@ -375,6 +404,7 @@ func tick_side(b,dt,human):
 		var dir=dest-s.n.position
 		s.n.rotation.y=atan2(dir.x,dir.z)
 		s.n.position=s.n.position.move_toward(dest,dt*480)
+		s.n.rotate_y(dt*s.spin)
 		if s.n.position.distance_to(dest)<3:
 			impact(b,s)
 			s.n.queue_free()
@@ -415,7 +445,9 @@ func step(dt):
 			b.cash+=68+wave*3
 			for t in b.t:
 				if t.i==10:b.cash+=46+t.l[0]*12
-		if wave>=cap and not endless:finish()
+		if wave>=cap and not endless:
+			level_cleared=true
+			finish()
 		else:
 			phase="prep"
 			ping(5)
@@ -427,9 +459,10 @@ func finish():
 	title="¡Victoria!" if win else "Derrota"
 	if a.hp==b.hp and a.points==b.points:title="Empate"
 	ping(1 if win else 2)
-	if win and not active_test:
+	if win and level_cleared and not active_test:
 		var key=str(island)
 		progress.set_value("medallas",key,maxi(difficulty+1,progress.get_value("medallas",key,0)))
+		progress.set_value("desbloqueo","isla",mini(11,maxi(unlocked_island(),island+1)))
 		progress.save("user://mar.cfg")
 var shop=0
 var model=0
@@ -467,6 +500,60 @@ func text(s,x,y,size=23,c=CREAM,line=0):
 	var pos=Vector2(x-font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x/2,y+size*0.34)
 	if line>0:draw_string_outline(font,pos,s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,line,Color(BLUE))
 	draw_string(font,pos,s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(c))
+func draw_icon(kind,center,r,col):
+	var c=Color(col)
+	var white=Color("fff8df")
+	match kind:
+		0:
+			draw_circle(center,r*0.28,c.lightened(0.35))
+			for j in 8:
+				var a=j*TAU/8
+				draw_line(center+Vector2(cos(a),sin(a))*r*0.38,center+Vector2(cos(a),sin(a))*r,c,2.4)
+		1:
+			for j in 3:
+				var a=j*PI/3
+				var d=Vector2(cos(a),sin(a))*r*0.78
+				draw_line(center-d,center+d,c,2.2)
+				for side in [-1,1]:
+					var branch=Vector2(cos(a+0.8),sin(a+0.8))*r*0.27*side
+					draw_line(center+d*side,center+d*side-branch,c,1.8)
+		2:
+			var pts=[Vector2(-0.2,-1),Vector2(0.12,-0.2),Vector2(-0.2,-0.12),Vector2(0.2,0.22),Vector2(-0.08,0.2),Vector2(0.12,1)]
+			for j in pts.size()-1:draw_line(center+pts[j]*r,center+pts[j+1]*r,c,3.2,true)
+		3:
+			draw_circle(center,r*0.58,Color("172d50"))
+			draw_circle(center,r*0.34,c)
+			for j in 4:
+				var a=j*PI/2
+				draw_line(center+Vector2(cos(a),sin(a))*r*0.55,center+Vector2(cos(a),sin(a))*r,c,2.2)
+		4:
+			for j in 2:
+				var y=center.y+(j-0.5)*r*0.48
+				draw_line(Vector2(center.x-r*0.8,y+r*0.2),Vector2(center.x+r*0.15,y-r*0.2),c,2.4,true)
+				draw_line(Vector2(center.x+r*0.15,y-r*0.2),Vector2(center.x+r*0.12,y+r*0.24),c,2.4,true)
+		5:
+			draw_arc(center,r*0.8,0,TAU,24,c,2)
+			draw_arc(center,r*0.43,0,TAU,24,white,1.7)
+			for j in 4:
+				var a=j*PI/2
+				draw_line(center+Vector2(cos(a),sin(a))*r*0.88,center+Vector2(cos(a),sin(a))*r*1.2,c,2)
+		6:
+			draw_circle(center,r*0.74,c.darkened(0.2))
+			draw_arc(center,r*0.61,0,TAU,28,white,1.5)
+			draw_circle(center,r*0.2,white)
+		7:
+			draw_arc(center,r*0.85,PI*0.1,PI*0.9,16,c,2.4)
+			draw_arc(center,r*0.58,PI*0.12,PI*0.88,16,white,2)
+			for j in 5:draw_circle(center+Vector2(-r*0.7+j*r*0.35,r*0.3+sin(j*1.3)*r*0.12),r*0.09,c)
+		8:
+			draw_colored_polygon(PackedVector2Array([center+Vector2(0,-r),center+Vector2(r*0.7,-r*0.05),center+Vector2(r*0.35,r*0.8),center+Vector2(0,r*0.35),center+Vector2(-r*0.48,r*0.85),center+Vector2(-r*0.75,-r*0.05)]),c)
+			draw_circle(center+Vector2(0,r*0.22),r*0.22,white)
+		9:
+			draw_arc(center,r*0.82,0,TAU,24,c,2.4)
+			draw_circle(center,r*0.24,white)
+			for j in 4:
+				var a=j*PI/2
+				draw_line(center+Vector2(cos(a),sin(a))*r*0.36,center+Vector2(cos(a),sin(a))*r*0.65,c,2)
 func button(x,y,w,h,s,id,c=YELLOW,size=21):
 	box(x-3,y-3,w+6,h+10,BLUE)
 	box(x,y,w,h,Color(c).darkened(0.24))
@@ -509,10 +596,16 @@ func _draw():
 				var j=page*6+i
 				var x=260+i%3*460
 				var y=223+i/3*245
-				buttons.append([Rect2(x-128,y-125,256,223),"m"+str(j)])
+				var locked=j>unlocked_island()
+				if not locked:buttons.append([Rect2(x-128,y-125,256,223),"m"+str(j)])
 				if island==j:draw_rect(Rect2(x-128,y-125,256,223),Color(YELLOW),false,7)
+				if locked:
+					draw_rect(Rect2(x-126,y-123,252,185),Color("101a3188"))
+					draw_circle(Vector2(x,y-38),25,Color("ffc337"))
+					draw_arc(Vector2(x,y-42),8,PI,TAU,16,Color(BLUE),4)
+					draw_rect(Rect2(x-10,y-40,20,16),Color(BLUE))
 				box(x-155,y+67,310,42,BLUE)
-				text("%02d   %s"%[j+1,ISLES[j]]+"  "+["","★","★★","★★★"][progress.get_value("medallas",str(j),0)],x,y+87,21,YELLOW if island==j else CREAM)
+				text("%02d   %s"%[j+1,ISLES[j]]+ ("  · CERRADA" if locked else "  "+["","★","★★","★★★"][progress.get_value("medallas",str(j),0)]),x,y+87,21,YELLOW if island==j else CREAM)
 			for i in 3:button(75+i*259,615,237,62,["Brisa · 10","Marea · 15","Ciclón · 20"][i],"d"+str(i),YELLOW if difficulty==i else CREAM)
 			button(77,709,750,63,"Supervivencia infinita    "+("Sí" if endless else "No"),"inf",GREEN if endless else CREAM)
 			button(890,621,465,143,"Zarpar   ›","start",GREEN,40)
@@ -540,14 +633,20 @@ func _draw():
 			buttons.clear()
 			draw_rect(Rect2(0,0,1440,810),Color("0d143299"))
 			box(322,150,796,508,BLUE,40)
-			text("Pausa" if screen=="pause" else title,720,230,60,YELLOW)
+			text("Pausa" if screen=="pause" else ("¡Isla superada!" if level_cleared and title=="¡Victoria!" else title),720,230,60,YELLOW)
 			text(ISLES[island]+"   /   Oleada "+str(wave),720,309,28)
 			for i in 2:
 				var b=sides[i]
 				text(("Tú" if i==0 else "Bot")+"     %d vidas    ·    %d bajas    ·    %d puntos"%[b.hp,b.kills,b.points],720,379+i*54,25)
-			button(367,518,210,75,"Islas","maps",CREAM)
-			button(602,518,231,75,"Reiniciar","start",YELLOW)
-			button(857,518,215,75,"Continuar" if screen=="pause" else "Siguiente","resume" if screen=="pause" else "next",GREEN)
+			if screen=="end" and level_cleared and title=="¡Victoria!":
+				button(242,518,200,75,"Islas","maps",CREAM)
+				button(459,518,200,75,"Repetir","start",YELLOW)
+				button(676,518,240,75,"Infinito  ∞","endless_continue",GREEN)
+				button(933,518,265,75,"Siguiente isla  ›","next",YELLOW)
+			else:
+				button(367,518,210,75,"Islas","maps",CREAM)
+				button(602,518,231,75,"Reiniciar","start",YELLOW)
+				button(857,518,215,75,"Continuar" if screen=="pause" else "Reintentar","resume" if screen=="pause" else "start",GREEN)
 func hud():
 	draw_rect(Rect2(712,0,16,810),Color(BLUE))
 	for j in 2:
@@ -600,16 +699,20 @@ func hud():
 		text(NAMES[chosen.i]+"  ·  "+SPEC[chosen.i],238,677,18)
 		for i in 3:
 			var lvl=chosen.l[i]
-			button(20+i*151,705,140,75,["Poder","Ritmo","Radio"][i]+" "+str(lvl),"b"+str(i),YELLOW,17)
-			text("MAX" if lvl==4 else "$"+str(price(chosen,i)),90+151*i,765,15,BLUE)
+			var ux=20+i*151
+			button(ux,705,140,75,"","b"+str(i),YELLOW,17)
+			draw_icon(3+i,Vector2(ux+27,742),12,Color(BLUE))
+			text(["Poder ","Ritmo ","Radio "][i]+str(lvl),ux+88,730,16,BLUE)
+			text("MAX" if lvl==4 else "$"+str(price(chosen,i)),ux+88,763,15,BLUE)
 		button(478,667,135,49,"Primero" if chosen.focus==0 else "Fuerte","focus",CREAM,18)
 		button(478,732,135,51,"+$"+str(int(chosen.spent*0.7)),"sell",RED,18)
 		button(629,667,72,115,"×","close",CREAM,34)
 	for i in 3:
 		var x=736+i*119
 		button(x,672,106,108,"","p"+str(i),["e83e54","238ada","903fcb"][i] if cd[i]<=0 else "405777")
-		text(["NOVA","HIELO","FURIA"][i],x+53,706,19)
-		text("Listo" if cd[i]<=0 else str(ceili(cd[i]))+" s",x+53,746,19)
+		draw_icon(i,Vector2(x+53,695),12,Color("fff8df") if cd[i]<=0 else Color("9daac0"))
+		text(["NOVA","HIELO","FURIA"][i],x+53,727,18)
+		text("Listo" if cd[i]<=0 else str(ceili(cd[i]))+" s",x+53,758,17)
 	button(1100,671,103,108,"×"+str(fast),"speed",CREAM,29)
 	button(1220,670,187,110,"Oleada ›" if phase=="prep" else "Pausa","go",GREEN,25)
 	button(1085,603,322,42,"AUTO  ·  "+("ACTIVADO" if auto_waves else "DESACTIVADO"),"auto",GREEN if auto_waves else CREAM,18)
@@ -647,8 +750,18 @@ func action(id):
 		"inf":endless=not endless
 		"start":start()
 		"next":
-			island=(island+1)%12
-			start()
+			if island<11:
+				island=mini(island+1,unlocked_island())
+				start()
+			else:menu("maps")
+		"endless_continue":
+			endless=true
+			level_cleared=false
+			phase="prep"
+			auto_timer=0.0
+			screen="play"
+			note="Supervivencia infinita · la marea se intensifica"
+			ttl=2.4
 		"resume":screen="play"
 		"speed":fast=3 if fast==1 else 1
 		"auto":
@@ -673,7 +786,8 @@ func action(id):
 			var i=int(id.substr(1))
 			match id[0]:
 				"v":inspect_model(i)
-				"m":island=i
+				"m":
+					if i<=unlocked_island():island=i
 				"d":difficulty=i
 				"p":power(i)
 				"u":
