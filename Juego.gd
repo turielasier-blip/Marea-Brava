@@ -474,7 +474,7 @@ var spin=true
 var exhibit
 var anim=0.0
 func inspect_model(k):
-	model=posmod(k,NAMES.size())
+	model=posmod(k,FOES.size() if tab==1 else NAMES.size())
 	menu("inspect")
 	yaw=0.0
 	spin=true
