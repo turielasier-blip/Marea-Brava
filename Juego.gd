@@ -1,14 +1,14 @@
 extends Node2D
 var art=preload("res://Taller.gd").new()
-const NAMES=["Chispa","Órbita","Miga","Bruma","Coral","Rayo","Nieve","Brote","Tajo","Marea","Miel","Eco","Fuego","Jade","Sol","Trueno"]
-const SPEC=["Dardos triples perforantes","Orbe arcano · marca vulnerable","Mortero de fragmentación","Estela de escarcha en área","Veneno persistente","Relámpago en cadena","Congelación profunda","Raíces, toxina y cepo","Hojas cortantes · hemorragia","Oleada que empuja invasores","Doblones extra por ronda","Eco sónico perforante","Bola de fuego · quemadura","Aura que potencia aliados","Lanza solar global","Prisma de tormenta en cadena"]
-const COST=[100,155,185,120,110,220,165,190,145,210,230,170,260,195,330,390]
-const DMG=[6,14,24,10,9,24,14,17,13,16,5,21,32,8,88,36]
-const RATE=[0.58,0.87,1.35,0.95,0.48,1.1,1.27,1.1,0.73,1.4,1.0,0.85,1.36,0.66,1.75,1.3]
-const COL=["fc6031","9660ef","ee4666","29ccfa","fc579b","ffd21a","5faaff","65d45f","e44837","3477ee","ffae24","cb75ff","ea3229","1ad49c","ffc01a","566beb"]
+const NAMES=["Chispa","Órbita","Miga","Bruma","Coral","Rayo","Nieve","Brote","Tajo","Marea","Miel","Eco","Fuego","Jade","Sol","Trueno","Cañonero"]
+const SPEC=["Dardos triples perforantes","Orbe arcano · marca vulnerable","Mortero de fragmentación","Estela de escarcha en área","Veneno persistente","Relámpago en cadena","Congelación profunda","Raíces, toxina y cepo","Hojas cortantes · hemorragia","Oleada que empuja invasores","Doblones extra por ronda","Eco sónico perforante","Bola de fuego · quemadura","Aura que potencia aliados","Lanza solar global","Prisma de tormenta en cadena","Cañón de asedio · explosión masiva"]
+const COST=[100,155,185,120,110,220,165,190,145,210,230,170,260,195,330,390,300]
+const DMG=[6,14,24,10,9,24,14,17,13,16,5,21,32,8,88,36,68]
+const RATE=[0.58,0.87,1.35,0.95,0.48,1.1,1.27,1.1,0.73,1.4,1.0,0.85,1.36,0.66,1.75,1.3,1.8]
+const COL=["fc6031","9660ef","ee4666","29ccfa","fc579b","ffd21a","5faaff","65d45f","e44837","3477ee","ffae24","cb75ff","ea3229","1ad49c","ffc01a","566beb","d58a48"]
 const FOES=["Boca","Mosca","Yelmo","Aleta","Pinza","Avispa","Acero","Velo","Médico","Sprint","Basalto","Sirena","Rey Rubí","Reina Sal","Gran Roca","El Abismo"]
 const FC=["ff455b","ffc01f","7586b8","46ddc7","fa712d","b8f338","544392","9c63ff","22db97","ff5da2","534c63","2b90eb","f52c52","4ae4ff","eb8e33","af58f3"]
-const ISLES=["Bahía Mango","Nieve Azul","Cueva Iris","Caldera","Costa Lima","Paso Boreal","Lago Ópalo","Ceniza","Dos Palmas","Fiordo","La Espiral","Último Faro"]
+const ISLES=["Bahía Mango","Nieve Azul","Cueva Iris","Caldera","Costa Lima","Paso Boreal","Lago Ópalo","Ceniza","Dos Palmas","Fiordo","La Espiral","Último Faro","Arrecife Espejo","Dunas de Cobre","Jardín Hundido","Atolón del Viento","Cráter Coral","Ruinas de Nácar","Delta Carmesí","Bosque de Medusa","Trono Abisal","Pilares de Sal","Mar de Cristal","Horizonte Azul"]
 const PATHS=[
 "15,123 197,123 197,305 92,305 92,582 342,582 342,196 529,196 529,493 704,493",
 "15,552 156,552 156,165 339,165 339,532 555,532 555,248 704,248",
@@ -21,7 +21,8 @@ const PATHS=[
 "15,558 190,558 190,165 546,165 546,377 340,377 340,580 704,580",
 "15,174 192,174 192,537 540,537 540,320 341,320 341,128 704,128",
 "15,591 601,591 601,123 128,123 128,441 449,441 449,270 704,270",
-"15,330 150,330 283,139 424,554 570,330 704,330"]
+"15,330 150,330 283,139 424,554 570,330 704,330",
+"15,150 100,150 100,520 270,520 270,210 440,210 440,580 704,580","15,470 165,470 165,140 350,140 350,480 525,480 525,180 704,180","15,210 210,210 210,390 90,390 90,570 390,570 390,150 590,150 590,530 704,530","15,540 135,540 135,280 300,280 300,550 470,550 470,120 620,120 704,270","15,350 180,350 180,130 540,130 540,300 320,300 320,580 704,580","15,130 260,130 260,330 100,330 100,560 500,560 500,210 704,210","15,550 190,550 190,170 360,170 360,550 540,550 540,170 704,170","15,170 150,170 300,310 150,460 300,600 470,450 620,300 704,440","15,400 180,400 180,170 370,170 370,540 560,540 560,320 704,320","15,540 110,540 110,190 290,190 290,540 480,540 480,180 640,180 704,350","15,220 160,220 160,500 340,500 340,180 520,180 520,500 704,500"]
 const LAND=["89cc40","c5edf6","af80d9","aa5745"]
 const EDGE=["348a48","669cc2","5e448d","693540"]
 const ROAD=["ffce78","83ceec","fbd39c","ffac56"]
@@ -235,7 +236,7 @@ func start():
 	shop=0
 	ai(sides[1])
 func unlocked_island():
-	return clampi(int(progress.get_value("desbloqueo","isla",0)),0,11)
+	return clampi(int(progress.get_value("desbloqueo","isla",0)),0,23)
 func begin():
 	if phase!="prep":return
 	auto_timer=0.0
@@ -267,6 +268,7 @@ func upgrade(b,t,k):
 	t.l[k]+=1
 	var level=t.l[0]+t.l[1]+t.l[2]
 	t.n.scale=Vector3.ONE*(1.22+level*0.022)
+	art.add_evolution(t.n,t.i,k,t.l[k],COL[t.i])
 	if level in [2,5,9]:
 		art.item("tesoro",t.n,Vector3(0,43+level*2,-7),0.32)
 	return true
@@ -307,7 +309,7 @@ func shoot(b,t):
 	for other in b.t:
 		if other.i==13 and other!=t and other.v.distance_to(t.v)<reach(other):boost=1.32+t.l[0]*0.015
 	t.wait=RATE[t.i]/((1+t.l[1]*0.23)*boost)
-	var count=[3,2,1,1,1,3,1,1,3,1,1,2,1,1,1,4][t.i]
+	var count=[3,2,1,1,1,3,1,1,3,1,1,2,1,1,1,4,1][t.i]
 	for j in count:
 		var model=art.shot_model(t.i)
 		var n=art.item(model,b.base,world(t.v,34),0.72 if t.i in [0,3,4,6,7,8,11,14] else 0.88)
@@ -317,7 +319,7 @@ func burst(b,v,c,size):
 	fx.append([v+Vector2(720 if b==sides[1] else 0,-16),Color(c),size,0.0])
 func impact(b,s):
 	var i=s.t.i
-	var radius=63+s.t.l[2]*8 if i in [2,3,7,9,12,14] else (58 if i in [5,11,15] else 0)
+	var radius=63+s.t.l[2]*8 if i in [2,3,7,9,12,14,16] else (58 if i in [5,11,15] else 0)
 	burst(b,s.e.v,COL[i],maxi(17,radius))
 	for e in b.e:
 		if e!=s.e and (radius==0 or e.v.distance_to(s.e.v)>radius):continue
@@ -339,6 +341,7 @@ func impact(b,s):
 			12: e.burn=maxf(e.burn,amount*0.42);e.burn_time=maxf(e.burn_time,4.0) # Burn
 			14: e.burn=maxf(e.burn,amount*0.26);e.burn_time=maxf(e.burn_time,3.0);e.mark=maxf(e.mark,1.5)
 			15: e.shock=maxf(e.shock,0.62)
+			16: e.burn=maxf(e.burn,amount*0.2);e.burn_time=maxf(e.burn_time,1.8)
 		if i==11 and e!=s.e:e.slow=maxf(e.slow,0.45) # Sonic echo
 		if e.hp<=0:s.t.kills+=1
 func tick_side(b,dt,human):
@@ -462,7 +465,7 @@ func finish():
 	if win and level_cleared and not active_test:
 		var key=str(island)
 		progress.set_value("medallas",key,maxi(difficulty+1,progress.get_value("medallas",key,0)))
-		progress.set_value("desbloqueo","isla",mini(11,maxi(unlocked_island(),island+1)))
+		progress.set_value("desbloqueo","isla",mini(23,maxi(unlocked_island(),island+1)))
 		progress.save("user://mar.cfg")
 var shop=0
 var model=0
@@ -471,7 +474,7 @@ var spin=true
 var exhibit
 var anim=0.0
 func inspect_model(k):
-	model=posmod(k,16)
+	model=posmod(k,NAMES.size())
 	menu("inspect")
 	yaw=0.0
 	spin=true
@@ -591,7 +594,7 @@ func _draw():
 		button(32,22,157,60,"‹  Inicio","home",CREAM)
 		if screen=="maps":
 			text("ELIGE TU ISLA",720,51,43,CREAM,12)
-			button(1157,22,246,60,"Más islas   "+str(page+1)+"/2","page")
+			button(1157,22,246,60,"Más islas   "+str(page+1)+"/4","page")
 			for i in 6:
 				var j=page*6+i
 				var x=260+i%3*460
@@ -612,9 +615,10 @@ func _draw():
 		elif screen=="book":
 			button(370,22,305,60,"Tripulación","crew",YELLOW if tab==0 else CREAM)
 			button(694,22,305,60,"Invasores","enemy",YELLOW if tab==1 else CREAM)
-			button(1174,22,235,60,"Página "+str(page+1)+"/2   ›","page")
+			button(1174,22,235,60,"Página "+str(page+1)+"/3   ›","page")
 			for i in 8:
 				var j=page*8+i
+				if j>= (NAMES.size() if tab==0 else FOES.size()):continue
 				var x=210+340*(i%4)
 				var y=304+270*(i/4)
 				buttons.append([Rect2(x-162,y-171,324,268),"v"+str(j)])
@@ -690,6 +694,7 @@ func hud():
 		button(22,672,55,108,"‹","prev",CREAM,38)
 		for j in 4:
 			var i=shop*4+j
+			if i>=NAMES.size():continue
 			var x=90+139*j
 			button(x,671,128,108,"","u"+str(i),COL[i])
 			text(NAMES[i],x+64,701,21,CREAM,6)
@@ -741,7 +746,7 @@ func action(id):
 			page=0
 			menu("book")
 		"page":
-			page=1-page
+			page=posmod(page+1,4 if screen=="maps" else 3)
 			menu(screen)
 		"audio":
 			sound=not sound
@@ -750,8 +755,8 @@ func action(id):
 		"inf":endless=not endless
 		"start":start()
 		"next":
-			if island<11:
-				island=mini(island+1,unlocked_island())
+			if island<23:
+			island=mini(island+1,unlocked_island())
 				start()
 			else:menu("maps")
 		"endless_continue":
@@ -773,7 +778,7 @@ func action(id):
 			if phase=="prep":begin()
 			else:screen="pause"
 		"prev","more":
-			shop=posmod(shop+(1 if id=="more" else -1),4)
+			shop=posmod(shop+(1 if id=="more" else -1),5)
 			pick=-1
 		"focus":chosen.focus=1-chosen.focus
 		"sell":
