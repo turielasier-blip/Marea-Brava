@@ -44,6 +44,8 @@ var wave=0
 var remaining=0
 var timer=0.0
 var phase="prep"
+var auto_waves=false
+var auto_timer=0.0
 var fast=1
 var pick=-1
 var chosen={}
@@ -229,6 +231,7 @@ func start():
 	ai(sides[1])
 func begin():
 	if phase!="prep":return
+	auto_timer=0.0
 	wave+=1
 	remaining=8+wave*2
 	timer=0.0
@@ -389,6 +392,11 @@ func power(i):
 func step(dt):
 	clock+=dt
 	ttl-=dt
+	if screen=="play" and phase=="prep" and auto_waves:
+		auto_timer+=dt
+		if auto_timer>=2.0:begin()
+	else:
+		auto_timer=0.0
 	for f in fx.duplicate():
 		f[3]+=dt
 		if f[3]>0.31:fx.erase(f)
@@ -604,6 +612,7 @@ func hud():
 		text("Listo" if cd[i]<=0 else str(ceili(cd[i]))+" s",x+53,746,19)
 	button(1100,671,103,108,"×"+str(fast),"speed",CREAM,29)
 	button(1220,670,187,110,"Oleada ›" if phase=="prep" else "Pausa","go",GREEN,25)
+	button(1085,603,322,42,"AUTO  ·  "+("ACTIVADO" if auto_waves else "DESACTIVADO"),"auto",GREEN if auto_waves else CREAM,18)
 	if ttl>0 or pick>=0 or phase=="prep" or frenzy>0 or freeze>0:
 		var msg=ISLES[island]+"   ·   Prepara tus defensas"
 		if (wave+1)%5==0:msg="Jefe próximo  ·  "+FOES[12+(island+(wave+1)/5-1)%4]
@@ -642,6 +651,11 @@ func action(id):
 			start()
 		"resume":screen="play"
 		"speed":fast=3 if fast==1 else 1
+		"auto":
+			auto_waves=not auto_waves
+			auto_timer=0.0
+			note="Avance automático activado" if auto_waves else "Avance automático desactivado"
+			ttl=1.5
 		"go":
 			if phase=="prep":begin()
 			else:screen="pause"
@@ -715,6 +729,7 @@ func _input(e):
 				action(b[1])
 				return
 		if screen=="play":field(pointer)
+
 
 
 
