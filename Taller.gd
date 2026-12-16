@@ -122,8 +122,31 @@ func shot_model(i):
 		15: # Storm owl: spinning thunder prism
 			p("45318e",0,0,0,14,14,17,3);p(c,0,0,1,8,8,20,3,0,0,0.4)
 			for j in range(5):var a=j*TAU/5;p(light,12*cos(a),12*sin(a),-2,4,6,12,3,0,0,a)
+		16:
+			p("484654",0,0,0,22,18,24,1);p(c,0,0,3,17,14,19,4);p("ffd67b",0,0,14,12,12,12,3)
+			for j in [-1,1]:p(dark,j*13,0,-8,8,5,16,1,0,j*0.4)
 	bake(key)
 	return key
+func add_evolution(parent,tower,branch,level,color):
+	var key=1000+tower*100+branch*10+level
+	if not library.has(key):
+		var c=Color(color);var hi=c.lightened(0.55);var dark=c.darkened(0.4)
+		match branch:
+			0:
+				p(dark,20+level*2,39+level*3,0,10+level*3,12+level*4,11+level*3,4)
+				p(c,20+level*2,49+level*3,5,7+level*2,7+level*3,8+level*2,3)
+				for j in level:p(hi,16+j*4,57+level*3,9,3,8,3,3)
+			1:
+				for j in [-1,1]:
+					p(dark,j*(22+level*3),31,0,7+level*2,16+level*4,8+level*2,4,-j*0.35)
+					p(hi,j*(24+level*3),39,6,5+level,10+level*3,5,3,-j*0.35)
+			2:
+				ring(0,49+level*4,0,20+level*4,c,12+level*2)
+				for j in range(4+level):
+					var a=j*TAU/(4+level)
+					p(hi,(20+level*4)*cos(a),49+level*4,(20+level*4)*sin(a),4+level,7+level*2,4+level,3)
+		bake(key)
+	item(key,parent,Vector3.ZERO,1.0)
 func figure(i,c,enemy=false):
 	var key=i+100 if enemy else i
 	if library.has(key):return key
@@ -457,6 +480,12 @@ func crew(i,c,fur):
 					p(ink,j*(16+3*l),28,-6,6,21+l*5,6,2)
 					p(cyan,j*(16+3*l),39+l*2,-6,7,5,7,2)
 			p(gold,0,29,17,7,10,7,3,PI)
+		16:
+			p("424351",18,28,5,20,19,25,1,0,0,PI/2)
+			p("d58a48",18,29,21,17,17,17,4)
+			p("ffc94a",18,30,30,13,13,8,3)
+			for j in [-1,1]:p("424351",j*19,14,2,9,23,10,4);p("ffd675",j*19,25,8,10,4,11,2)
+			for j in 5:p("272b3b",18,21+j*4,32,2,2,2,2)
 func monster(i,c):
 	var bone="fff2bc"
 	var red="fa2d4d"
